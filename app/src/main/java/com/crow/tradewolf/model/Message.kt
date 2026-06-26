@@ -6,5 +6,7 @@ data class Message(
     val receiverId: String = "",
     val text: String = "",
     val imageUrl: String = "",
+    val type: String = "text",
+    val visto: Boolean = false,
     val timestamp: Long = System.currentTimeMillis()
 )

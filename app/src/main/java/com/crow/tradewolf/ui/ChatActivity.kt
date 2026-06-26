@@ -1,6 +1,7 @@
 package com.crow.tradewolf.ui
 
 import android.Manifest
+import android.app.ProgressDialog
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
@@ -13,6 +14,7 @@ import android.widget.ImageView
 import android.widget.TextView
 import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
 import androidx.recyclerview.widget.LinearLayoutManager
@@ -23,6 +25,8 @@ import com.crow.tradewolf.data.repository.ChatRepository
 import com.crow.tradewolf.model.Message
 import com.google.android.material.button.MaterialButton
 import com.google.android.material.textfield.TextInputEditText
+import com.google.firebase.database.FirebaseDatabase
+import com.google.firebase.database.ValueEventListener
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -47,6 +51,7 @@ class ChatActivity : AppCompatActivity() {
     private var receiverId: String = ""
     private var receiverName: String = ""
     private var selectedImageUri: Uri? = null
+    private var messageListener: ValueEventListener? = null
 
     private val messages = mutableListOf<Message>()
 
@@ -115,7 +120,9 @@ class ChatActivity : AppCompatActivity() {
 
     private fun setupRecyclerView() {
         messagesAdapter = MessagesAdapter(messages, chatRepository.getCurrentUserId() ?: "")
-        rvMessages.layoutManager = LinearLayoutManager(this)
+        val layoutManager = LinearLayoutManager(this)
+        layoutManager.stackFromEnd = true  // Los mensajes nuevos aparecen al final (abajo)
+        rvMessages.layoutManager = layoutManager
         rvMessages.adapter = messagesAdapter
     }
 
@@ -132,20 +139,35 @@ class ChatActivity : AppCompatActivity() {
     }
 
     private fun listenToMessages() {
-        chatRepository.listenToMessages(
+        messageListener = chatRepository.listenToMessages(
             receiverId,
             onNewMessage = { newMessages ->
                 messages.clear()
+                // Firebase ya envía los mensajes ordenados por timestamp, así que solo los agregamos
                 messages.addAll(newMessages)
                 messagesAdapter.notifyDataSetChanged()
+                // Ir directamente al último mensaje
                 if (messages.isNotEmpty()) {
-                    rvMessages.smoothScrollToPosition(messages.size - 1)
+                    rvMessages.scrollToPosition(messages.size - 1)
                 }
             },
             onError = { error ->
                 Toast.makeText(this, "Error: $error", Toast.LENGTH_SHORT).show()
             }
         )
+    }
+
+    override fun onDestroy() {
+        super.onDestroy()
+        // Limpiar el listener para evitar fugas de memoria
+        messageListener?.let {
+            val currentUserId = chatRepository.getCurrentUserId()
+            if (currentUserId != null) {
+                val chatId = chatRepository.getChatId(currentUserId, receiverId)
+                val db = FirebaseDatabase.getInstance().reference
+                db.child("chats").child(chatId).child("messages").removeEventListener(it)
+            }
+        }
     }
 
     private fun sendTextMessage(text: String) {
@@ -163,13 +185,17 @@ class ChatActivity : AppCompatActivity() {
         val imageUri = selectedImageUri ?: return
         val text = etMessage.text.toString().trim()
 
-        // Mostrar un mensaje de carga
-        Toast.makeText(this, "Subiendo imagen...", Toast.LENGTH_SHORT).show()
+        // Mostrar ProgressDialog mientras se sube la imagen
+        val progressDialog = ProgressDialog(this)
+        progressDialog.setMessage("Subiendo imagen...")
+        progressDialog.setCancelable(false)
+        progressDialog.show()
 
         // Subir la imagen a Firebase Storage
         chatRepository.uploadImageToStorage(
             imageUri,
             onSuccess = { publicUrl ->
+                progressDialog.dismiss()
                 // Enviar el mensaje con la URL pública
                 chatRepository.sendMessageWithImage(
                     receiverId,
@@ -186,6 +212,7 @@ class ChatActivity : AppCompatActivity() {
                 )
             },
             onError = { error ->
+                progressDialog.dismiss()
                 Toast.makeText(this, "Error al subir imagen: $error", Toast.LENGTH_SHORT).show()
             }
         )

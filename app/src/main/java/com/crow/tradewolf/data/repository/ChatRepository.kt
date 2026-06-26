@@ -6,6 +6,7 @@ import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.database.DataSnapshot
 import com.google.firebase.database.DatabaseError
 import com.google.firebase.database.FirebaseDatabase
+import com.google.firebase.database.ServerValue
 import com.google.firebase.database.ValueEventListener
 import com.google.firebase.storage.FirebaseStorage
 import java.util.UUID
@@ -68,12 +69,15 @@ class ChatRepository {
         val chatId = getChatId(currentUserId, receiverId)
         val messageId = db.child("chats").child(chatId).child("messages").push().key ?: return
 
-        val message = Message(
-            messageId = messageId,
-            senderId = currentUserId,
-            receiverId = receiverId,
-            text = text,
-            timestamp = System.currentTimeMillis()
+        val message = hashMapOf(
+            "messageId" to messageId,
+            "senderId" to currentUserId,
+            "receiverId" to receiverId,
+            "text" to text,
+            "imageUrl" to "",
+            "type" to "text",
+            "visto" to false,
+            "timestamp" to ServerValue.TIMESTAMP
         )
 
         db.child("chats").child(chatId).child("messages").child(messageId)
@@ -104,13 +108,15 @@ class ChatRepository {
         val chatId = getChatId(currentUserId, receiverId)
         val messageId = db.child("chats").child(chatId).child("messages").push().key ?: return
 
-        val message = Message(
-            messageId = messageId,
-            senderId = currentUserId,
-            receiverId = receiverId,
-            text = text,
-            imageUrl = imageUrl,
-            timestamp = System.currentTimeMillis()
+        val message = hashMapOf(
+            "messageId" to messageId,
+            "senderId" to currentUserId,
+            "receiverId" to receiverId,
+            "text" to text,
+            "imageUrl" to imageUrl,
+            "type" to "image",
+            "visto" to false,
+            "timestamp" to ServerValue.TIMESTAMP
         )
 
         db.child("chats").child(chatId).child("messages").child(messageId)
@@ -158,23 +164,33 @@ class ChatRepository {
 
         val chatId = getChatId(currentUserId, receiverId)
 
-        val listener = object : ValueEventListener {
-            override fun onDataChange(snapshot: DataSnapshot) {
-                val messages = mutableListOf<Message>()
-                for (messageSnapshot in snapshot.children) {
-                    val message = messageSnapshot.getValue(Message::class.java)
-                    message?.let { messages.add(it) }
+        val listener = db.child("chats").child(chatId).child("messages")
+            .orderByChild("timestamp")
+            .addValueEventListener(object : ValueEventListener {
+                override fun onDataChange(snapshot: DataSnapshot) {
+                    val messages = mutableListOf<Message>()
+                    for (messageSnapshot in snapshot.children) {
+                        // Obtener valores con seguridad
+                        val messageId = messageSnapshot.child("messageId").getValue(String::class.java) ?: ""
+                        val senderId = messageSnapshot.child("senderId").getValue(String::class.java) ?: ""
+                        val receiverId = messageSnapshot.child("receiverId").getValue(String::class.java) ?: ""
+                        val text = messageSnapshot.child("text").getValue(String::class.java) ?: ""
+                        val imageUrl = messageSnapshot.child("imageUrl").getValue(String::class.java) ?: ""
+                        val type = messageSnapshot.child("type").getValue(String::class.java) ?: "text"
+                        val visto = messageSnapshot.child("visto").getValue(Boolean::class.java) ?: false
+                        val timestamp = messageSnapshot.child("timestamp").getValue(Long::class.java) ?: System.currentTimeMillis()
+
+                        val message = Message(messageId, senderId, receiverId, text, imageUrl, type, visto, timestamp)
+                        messages.add(message)
+                    }
+                    onNewMessage(messages)
                 }
-                messages.sortBy { it.timestamp }
-                onNewMessage(messages)
-            }
 
-            override fun onCancelled(error: DatabaseError) {
-                onError(error.message)
-            }
-        }
+                override fun onCancelled(error: DatabaseError) {
+                    onError(error.message)
+                }
+            })
 
-        db.child("chats").child(chatId).child("messages").addValueEventListener(listener)
         return listener
     }
 

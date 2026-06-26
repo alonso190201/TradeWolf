@@ -56,31 +56,40 @@
         android:layout_height="wrap_content"
         android:orientation="horizontal"
         android:padding="12dp"
+        android:background="#141A2E"
         app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintEnd_toEndOf="parent">
 
-        <!-- Botón de galería -->
+        <!-- Botón de galería (mejorado con ícono) -->
         <com.google.android.material.button.MaterialButton
             android:id="@+id/btnGallery"
-            style="@style/Widget.Material3.Button.OutlinedButton"
+            style="@style/Widget.Material3.Button.IconButton"
             android:layout_width="48dp"
             android:layout_height="48dp"
             android:layout_marginEnd="8dp"
-            android:text="📷"
-            android:textSize="20sp"
-            app:cornerRadius="24dp" />
+            android:insetTop="0dp"
+            android:insetBottom="0dp"
+            app:icon="@android:drawable/ic_menu_gallery"
+            app:iconGravity="textStart"
+            app:iconPadding="0dp"
+            app:cornerRadius="24dp"
+            app:backgroundTint="#1E2540" />
 
-        <!-- Botón de cámara -->
+        <!-- Botón de cámara (mejorado con ícono) -->
         <com.google.android.material.button.MaterialButton
             android:id="@+id/btnCamera"
-            style="@style/Widget.Material3.Button.OutlinedButton"
+            style="@style/Widget.Material3.Button.IconButton"
             android:layout_width="48dp"
             android:layout_height="48dp"
             android:layout_marginEnd="8dp"
-            android:text="📸"
-            android:textSize="20sp"
-            app:cornerRadius="24dp" />
+            android:insetTop="0dp"
+            android:insetBottom="0dp"
+            app:icon="@android:drawable/ic_menu_camera"
+            app:iconGravity="textStart"
+            app:iconPadding="0dp"
+            app:cornerRadius="24dp"
+            app:backgroundTint="#1E2540" />
 
         <com.google.android.material.textfield.TextInputLayout
             android:id="@+id/tilMessage"
@@ -88,14 +97,16 @@
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_weight="1"
-            android:hint="Escribe un mensaje..."
-            app:boxBackgroundColor="#141A2E"
+            android:hint="Mensaje"
+            app:boxBackgroundColor="#1E2540"
             app:boxCornerRadiusBottomEnd="24dp"
             app:boxCornerRadiusBottomStart="24dp"
             app:boxCornerRadiusTopEnd="24dp"
             app:boxCornerRadiusTopStart="24dp"
             app:boxStrokeColor="#2EE6FF"
-            app:hintTextColor="#AAAAAA">
+            app:boxStrokeWidth="1dp"
+            app:hintTextColor="#888888"
+            app:startIconDrawable="@android:drawable/ic_menu_edit">
 
             <com.google.android.material.textfield.TextInputEditText
                 android:id="@+id/etMessage"
@@ -103,7 +114,10 @@
                 android:layout_height="wrap_content"
                 android:inputType="text"
                 android:textColor="#FFFFFF"
-                android:textColorHint="#AAAAAA"
+                android:textColorHint="#888888"
+                android:textSize="16sp"
+                android:paddingStart="12dp"
+                android:paddingEnd="12dp"
                 android:minHeight="48dp"
                 android:maxHeight="120dp" />
         </com.google.android.material.textfield.TextInputLayout>
@@ -114,8 +128,11 @@
             android:layout_width="56dp"
             android:layout_height="56dp"
             android:layout_marginStart="8dp"
-            android:text="→"
-            android:textSize="24sp"
+            android:insetTop="0dp"
+            android:insetBottom="0dp"
+            app:icon="@android:drawable/ic_menu_send"
+            app:iconGravity="textStart"
+            app:iconPadding="0dp"
             app:cornerRadius="28dp"
             app:backgroundTint="#5B3DF5" />
 
